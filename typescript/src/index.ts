@@ -2276,6 +2276,23 @@ export class NotagilApiError extends Error {
   }
 }
 
+export type TaxpayerRegistryFiltersV2 = {
+  uf: string;
+  ambiente_fiscal?: 'producao' | 'homologacao';
+} & (
+  | { cnpj: string; cpf?: never; inscricao_estadual?: never }
+  | { cpf: string; cnpj?: never; inscricao_estadual?: never }
+  | { inscricao_estadual: string; cnpj?: never; cpf?: never }
+);
+
+export type CompanyFiscalRegistrationFieldsV2 = {
+  inscricao_estadual?: string;
+  inscricao_municipal?: string;
+  regime_tributario?: 'simples_nacional' | 'lucro_presumido' | 'lucro_real';
+  uf?: string;
+  codigo_ibge?: string;
+};
+
 export class NotagilIntegrationClient {
   private readonly baseUrl: string;
   private readonly token: string;
@@ -3249,6 +3266,22 @@ export class NotagilIntegrationClient {
 
   listInboundNfeV2(params: Record<string, string | number | boolean | null | undefined> = {}): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>(this.withQuery('/nfe/entrada', params), { method: 'GET', unwrapData: false });
+  }
+
+  /** Lista as NF-e já sincronizadas no NotaÁgil, sem acionar a SEFAZ. */
+  listStoredInboundNfeV2(params: Record<string, string | number | boolean | null | undefined> = {}): Promise<Record<string, unknown>> {
+    return this.listInboundNfeV2(params);
+  }
+
+  lookupTaxpayerRegistryV2(params: TaxpayerRegistryFiltersV2): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(this.withQuery('/fiscal/utilitarios/cadastro-contribuinte', params), { method: 'GET' });
+  }
+
+  /** Disponível apenas se a instalação da API oferecer o endpoint de cadastro fiscal. */
+  syncCompanyFiscalRegistrationV2(expectedCnpj: string, fields: CompanyFiscalRegistrationFieldsV2): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('/configuracao/cadastro-fiscal', {
+      method: 'PUT', body: { cnpj_esperado: expectedCnpj, dados: fields },
+    });
   }
 
   manifestInboundNfeV2(documentId: string | number, payload: Record<string, unknown>): Promise<Record<string, unknown>> {

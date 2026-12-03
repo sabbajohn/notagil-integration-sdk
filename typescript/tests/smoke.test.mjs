@@ -890,3 +890,48 @@ function canonicalFiscalPayloadV2() {
     ],
   };
 }
+
+test('stored inbound, taxpayer registry and fiscal registration use distinct API routes', async () => {
+  const page = { dados: [{ id: '1' }], meta: { pagina_atual: 2 } };
+  const fields = { inscricao_estadual: '000012345' };
+  const errors = { inscricao_estadual: ['Obrigatória'] };
+  const replies = [
+    [200, page],
+    [200, { dados: { consultado: true } }],
+    [200, { dados: { alterado: true } }],
+    [422, { codigo: 'emitente_incompleto', erros: errors }],
+  ];
+  const history = [];
+  const client = new NotagilIntegrationClient({
+    baseUrl: 'https://api.test/api/v2/integrations',
+    token: 'test-token',
+    fetch: async (input, init) => {
+      history.push({ input, init });
+      const [status, body] = replies.shift();
+      return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    },
+  });
+
+  assert.deepEqual(await client.listStoredInboundNfeV2({ pagina: 2 }), page);
+  assert.deepEqual(await client.lookupTaxpayerRegistryV2({ uf: 'PA', cnpj: '00000000000100' }), { consultado: true });
+  assert.deepEqual(await client.syncCompanyFiscalRegistrationV2('00000000000100', fields), { alterado: true });
+  await assert.rejects(
+    client.syncCompanyFiscalRegistrationV2('00000000000100', fields),
+    (error) => {
+      assert.ok(error instanceof NotagilApiError);
+      assert.equal(error.statusCode, 422);
+      assert.equal(error.codigo, 'emitente_incompleto');
+      assert.deepEqual(error.errors, errors);
+      return true;
+    },
+  );
+
+  assert.equal(history.length, 4);
+  assert.equal(history[0].init.method, 'GET');
+  assert.match(history[0].input, /\/nfe\/entrada\?pagina=2$/);
+  assert.equal(history[1].init.method, 'GET');
+  assert.match(history[1].input, /\/fiscal\/utilitarios\/cadastro-contribuinte\?uf=PA&cnpj=00000000000100$/);
+  assert.equal(history[2].init.method, 'PUT');
+  assert.match(history[2].input, /\/configuracao\/cadastro-fiscal$/);
+  assert.deepEqual(JSON.parse(history[2].init.body), { cnpj_esperado: '00000000000100', dados: fields });
+});

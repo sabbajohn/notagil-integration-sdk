@@ -715,6 +715,13 @@ if (document.fiscal_status === 'rejected') {
 }
 ```
 
+## Notas recebidas e cadastro fiscal (API v2)
+
+- Use `listStoredInboundNfeV2(filters)` no PHP ou TypeScript para ler as NF-e **já sincronizadas** no NotaÁgil. Use `pagina` e `por_pagina` para paginar. A chamada faz só `GET /nfe/entrada` e conserva a paginação. Para atualizar a visão do integrador, leia novamente após receber o webhook configurado, sem chamar `syncInboundNfeV2`, que solicita sincronização com a SEFAZ.
+- Use `lookupTaxpayerRegistryV2(filters)` para consulta cadastral estadual. Informe `uf` e um entre `cnpj`, `cpf` e `inscricao_estadual`; `ambiente_fiscal` é opcional. A consulta depende da disponibilidade do provedor por UF.
+- Somente em instalações com suporte a `PUT /configuracao/cadastro-fiscal`, use `syncCompanyFiscalRegistrationV2(cnpjEsperado, dados)` com um token de escrita na configuração vinculado ao estabelecimento. Envie apenas os campos fiscais que pretende atualizar. O SDK não tenta outra rota se a instalação não oferecer essa operação.
+- Se a API devolver HTTP 422 de cadastro fiscal incompleto em uma emissão, leia `errors` e o corpo da exceção, corrija o emitente e só então tente novamente. Não trate esse retorno como falha transitória.
+
 ## Webhooks
 
 Configure webhooks para reduzir polling e receber eventos de autorizacao/rejeicao.
