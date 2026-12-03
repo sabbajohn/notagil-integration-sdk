@@ -388,7 +388,7 @@ class NotaAgilClientTest extends TestCase
 
     public function test_stored_inbound_and_fiscal_registration_use_distinct_api_routes(): void
     {
-        $page = ['dados' => [['id' => '1']], 'meta' => ['current_page' => 2]];
+        $page = ['dados' => [['id' => '1']], 'meta' => ['pagina_atual' => 2]];
         $history = [];
         $client = $this->client([
             new Response(200, [], json_encode($page)),
@@ -397,7 +397,7 @@ class NotaAgilClientTest extends TestCase
             new Response(422, [], json_encode(['codigo' => 'emitente_incompleto', 'erros' => ['inscricao_estadual' => ['Obrigatória']]])),
         ], $history);
 
-        $this->assertSame($page, $client->listStoredInboundNfeV2(['page' => 2]));
+        $this->assertSame($page, $client->listStoredInboundNfeV2(['pagina' => 2]));
         $this->assertSame(['consultado' => true], $client->lookupTaxpayerRegistryV2(['uf' => 'PA', 'cnpj' => '00000000000100']));
         $fields = ['inscricao_estadual' => '000012345'];
         $this->assertSame(['alterado' => true], $client->syncCompanyFiscalRegistrationV2('00000000000100', $fields));
@@ -413,7 +413,7 @@ class NotaAgilClientTest extends TestCase
         $this->assertCount(4, $history);
         $requests = array_column($history, 'request');
         $this->assertSame('GET', $requests[0]->getMethod());
-        $this->assertStringEndsWith('/nfe/entrada?page=2', (string) $requests[0]->getUri());
+        $this->assertStringEndsWith('/nfe/entrada?pagina=2', (string) $requests[0]->getUri());
         $this->assertSame('GET', $requests[1]->getMethod());
         $this->assertStringEndsWith('/fiscal/utilitarios/cadastro-contribuinte?uf=PA&cnpj=00000000000100', (string) $requests[1]->getUri());
         $this->assertSame('PUT', $requests[2]->getMethod());

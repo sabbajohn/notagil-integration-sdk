@@ -892,7 +892,7 @@ function canonicalFiscalPayloadV2() {
 }
 
 test('stored inbound, taxpayer registry and fiscal registration use distinct API routes', async () => {
-  const page = { dados: [{ id: '1' }], meta: { current_page: 2 } };
+  const page = { dados: [{ id: '1' }], meta: { pagina_atual: 2 } };
   const fields = { inscricao_estadual: '000012345' };
   const errors = { inscricao_estadual: ['Obrigatória'] };
   const replies = [
@@ -912,7 +912,7 @@ test('stored inbound, taxpayer registry and fiscal registration use distinct API
     },
   });
 
-  assert.deepEqual(await client.listStoredInboundNfeV2({ page: 2 }), page);
+  assert.deepEqual(await client.listStoredInboundNfeV2({ pagina: 2 }), page);
   assert.deepEqual(await client.lookupTaxpayerRegistryV2({ uf: 'PA', cnpj: '00000000000100' }), { consultado: true });
   assert.deepEqual(await client.syncCompanyFiscalRegistrationV2('00000000000100', fields), { alterado: true });
   await assert.rejects(
@@ -928,7 +928,7 @@ test('stored inbound, taxpayer registry and fiscal registration use distinct API
 
   assert.equal(history.length, 4);
   assert.equal(history[0].init.method, 'GET');
-  assert.match(history[0].input, /\/nfe\/entrada\?page=2$/);
+  assert.match(history[0].input, /\/nfe\/entrada\?pagina=2$/);
   assert.equal(history[1].init.method, 'GET');
   assert.match(history[1].input, /\/fiscal\/utilitarios\/cadastro-contribuinte\?uf=PA&cnpj=00000000000100$/);
   assert.equal(history[2].init.method, 'PUT');
