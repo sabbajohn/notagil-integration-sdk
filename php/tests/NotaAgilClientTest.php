@@ -386,6 +386,41 @@ class NotaAgilClientTest extends TestCase
         $this->assertArrayNotHasKey('servico.codigoCnae', $policy['field_schema']);
     }
 
+    public function test_stored_inbound_and_fiscal_registration_use_distinct_api_routes(): void
+    {
+        $page = ['dados' => [['id' => '1']], 'meta' => ['current_page' => 2]];
+        $history = [];
+        $client = $this->client([
+            new Response(200, [], json_encode($page)),
+            new Response(200, [], json_encode(['dados' => ['consultado' => true]])),
+            new Response(200, [], json_encode(['dados' => ['alterado' => true]])),
+            new Response(422, [], json_encode(['codigo' => 'emitente_incompleto', 'erros' => ['inscricao_estadual' => ['Obrigatória']]])),
+        ], $history);
+
+        $this->assertSame($page, $client->listStoredInboundNfeV2(['page' => 2]));
+        $this->assertSame(['consultado' => true], $client->lookupTaxpayerRegistryV2(['uf' => 'PA', 'cnpj' => '00000000000100']));
+        $fields = ['inscricao_estadual' => '000012345'];
+        $this->assertSame(['alterado' => true], $client->syncCompanyFiscalRegistrationV2('00000000000100', $fields));
+        try {
+            $client->syncCompanyFiscalRegistrationV2('00000000000100', $fields);
+            $this->fail('Esperava uma exceção de validação HTTP 422');
+        } catch (NotaAgilApiException $error) {
+            $this->assertSame(422, $error->statusCode);
+            $this->assertSame('emitente_incompleto', $error->payload['codigo']);
+            $this->assertSame(['inscricao_estadual' => ['Obrigatória']], $error->errors);
+        }
+
+        $this->assertCount(4, $history);
+        $requests = array_column($history, 'request');
+        $this->assertSame('GET', $requests[0]->getMethod());
+        $this->assertStringEndsWith('/nfe/entrada?page=2', (string) $requests[0]->getUri());
+        $this->assertSame('GET', $requests[1]->getMethod());
+        $this->assertStringEndsWith('/fiscal/utilitarios/cadastro-contribuinte?uf=PA&cnpj=00000000000100', (string) $requests[1]->getUri());
+        $this->assertSame('PUT', $requests[2]->getMethod());
+        $this->assertStringEndsWith('/configuracao/cadastro-fiscal', $requests[2]->getUri()->getPath());
+        $this->assertSame(['cnpj_esperado' => '00000000000100', 'dados' => $fields], json_decode((string) $requests[2]->getBody(), true));
+    }
+
     private function client(array $responses, array &$history): NotaAgilClient
     {
         $mock = new MockHandler($responses);

@@ -926,6 +926,27 @@ class NotaAgilClient
         return $this->request('GET', $this->withQuery('/nfe/entrada', $filters), unwrapData: false);
     }
 
+    /** Lista as NF-e já sincronizadas no NotaÁgil, sem acionar a SEFAZ. */
+    public function listStoredInboundNfeV2(array $filters = []): array
+    {
+        return $this->inboundNfeV2($filters);
+    }
+
+    /** Consulta o cadastro estadual por UF e CNPJ, CPF ou IE. */
+    public function lookupTaxpayerRegistryV2(array $filters): array
+    {
+        return $this->request('GET', $this->withQuery('/fiscal/utilitarios/cadastro-contribuinte', $filters));
+    }
+
+    /** Disponível apenas se a instalação da API oferecer o endpoint de cadastro fiscal. */
+    public function syncCompanyFiscalRegistrationV2(string $expectedCnpj, array $fields): array
+    {
+        return $this->request('PUT', '/configuracao/cadastro-fiscal', ['json' => [
+            'cnpj_esperado' => $expectedCnpj,
+            'dados' => $fields,
+        ]]);
+    }
+
     public function manifestInboundNfeV2(string|int $documentId, array $payload): array
     {
         return $this->request('POST', '/nfe/entrada/'.rawurlencode((string) $documentId).'/manifestar', ['json' => $payload], unwrapData: false);
