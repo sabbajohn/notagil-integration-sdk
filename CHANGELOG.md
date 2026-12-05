@@ -6,6 +6,18 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) e as ve
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-05
+
+### Fixed
+- Preserva a confirmação atômica das credenciais geradas pelo ERP no
+  provisionamento de parceiros, já utilizada pelo ERP e pelo Balansys.
+
+## [0.6.0] - 2026-12-05
+
+### Added
+- Leitura das NF-e já sincronizadas, sem uma nova consulta à SEFAZ.
+- Consulta de inscrição estadual e sincronização do cadastro fiscal na API v2.
+
 ## [0.5.0] - 2026-10-21
 
 ### Added
